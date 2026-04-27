@@ -15,7 +15,6 @@ export default function EditUser() {
     role: "user",
   });
 
-  // ✅ Fetch user data properly
   useEffect(() => {
     const fetchUser = async () => {
       const data = await getUser(id);
@@ -32,7 +31,6 @@ export default function EditUser() {
     fetchUser();
   }, [id]);
 
-  // ✅ Handle input change
   const handleChange = (e) => {
     setForm({
       ...form,

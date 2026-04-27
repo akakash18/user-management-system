@@ -12,31 +12,34 @@ export default function ViewUser() {
     getUser(id).then(setUser);
   }, [id]);
 
-  // 🔥 fix className
   if (!user) return <div className="loader"></div>;
 
   return (
     <Layout>
-      <div className="card">
-        <div style={{ marginBottom: "15px" }}>
-          <button className="btn btn-primary" onClick={() => navigate(-1)}>
+      <div className="view-container">
+        <div className="card view-card">
+          <button
+            className="btn btn-primary back-btn"
+            onClick={() => navigate(-1)}
+          >
             ← Back
           </button>
+
+          <h2 className="user-title">
+            <>Name:</>
+            {user.firstName} {user.lastName}
+          </h2>
+
+          <p>
+            <b>Email:</b> {user.email}
+          </p>
+          <p>
+            <b>Phone:</b> {user.phone}
+          </p>
+          <p>
+            <b>Role:</b> {user.role || "User"}
+          </p>
         </div>
-
-        <h2>
-          {user.firstName} {user.lastName}
-        </h2>
-
-        <p>
-          <b>Email:</b> {user.email}
-        </p>
-        <p>
-          <b>Phone:</b> {user.phone}
-        </p>
-        <p>
-          <b>Role:</b> {user.role || "User"}
-        </p>
       </div>
     </Layout>
   );

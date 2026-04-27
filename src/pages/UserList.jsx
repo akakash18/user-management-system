@@ -9,6 +9,9 @@ export default function UserList() {
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
 
+  const [page, setPage] = useState(0);
+  const limit = 5;
+
   async () => {
     try {
       const data = await getUsers();
@@ -27,7 +30,6 @@ export default function UserList() {
 
     try {
       if (user.isLocal) {
-        // 🔥 delete from localStorage
         const localUsers = JSON.parse(
           localStorage.getItem("localUsers") || "[]",
         );
@@ -38,7 +40,6 @@ export default function UserList() {
 
         setUsers((prev) => prev.filter((u) => u.id !== user.id));
       } else {
-        // 🔥 delete from API
         await deleteUser(user.id);
 
         setUsers((prev) => prev.filter((u) => u.id !== user.id));
@@ -52,18 +53,24 @@ export default function UserList() {
   useEffect(() => {
     const loadData = async () => {
       try {
-        const data = await getUsers();
+        const skip = page * limit;
+
+        const res = await fetch(
+          `https://dummyjson.com/users?limit=${limit}&skip=${skip}`,
+        );
+
+        const data = await res.json();
+
         let usersData = data.users || [];
 
-        // 🔥 get all local users
+        // local users
         const localUsers = JSON.parse(
           localStorage.getItem("localUsers") || "[]",
         );
 
-        // 🔥 merge local users on top
         usersData = [...localUsers, ...usersData];
 
-        // 🔥 updated user
+        // updated user
         const updatedUser = JSON.parse(
           localStorage.getItem("updatedUser") || "null",
         );
@@ -84,7 +91,7 @@ export default function UserList() {
     };
 
     loadData();
-  }, []);
+  }, [page]);
 
   if (loading) return <div className="loader"></div>;
 
@@ -111,7 +118,6 @@ export default function UserList() {
           onChange={(e) => setSearch(e.target.value)}
         />
 
-        {/* 🔽 Filter */}
         <select
           value={roleFilter}
           onChange={(e) => setRoleFilter(e.target.value)}
@@ -126,7 +132,10 @@ export default function UserList() {
         <h2>User List</h2>
 
         <Link to="/users/add">
-          <button className="btn" style={{ backgroundColor: "#4c5465", color:"white" }}>
+          <button
+            className="btn"
+            style={{ backgroundColor: "#4c5465", color: "white" }}
+          >
             Add User
           </button>
         </Link>
@@ -202,6 +211,22 @@ export default function UserList() {
             </div>
           </div>
         ))}
+      </div>
+
+      <div style={{ marginTop: "20px", display: "flex", gap: "10px" }}>
+        <button
+          className="btn"
+          disabled={page === 0}
+          onClick={() => setPage((prev) => prev - 1)}
+        >
+          Prev
+        </button>
+
+        <span style={{ padding: "6px 10px" }}>Page {page + 1}</span>
+
+        <button className="btn" onClick={() => setPage((prev) => prev + 1)}>
+          Next
+        </button>
       </div>
     </Layout>
   );

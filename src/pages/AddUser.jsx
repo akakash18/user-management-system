@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 
 export default function AddUser() {
   const navigate = useNavigate();
+  const [errors, setErrors] = useState({});
 
   const [form, setForm] = useState({
     firstName: "",
@@ -20,9 +21,7 @@ export default function AddUser() {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (form.firstName.length < 3) {
-      return alert("First name must be at least 3 characters");
-    }
+    if (!validate()) return;
 
     try {
       await addUser(form);
@@ -33,6 +32,7 @@ export default function AddUser() {
 
       existingUsers.unshift({
         ...form,
+        // eslint-disable-next-line react-hooks/purity
         id: Date.now(),
       });
 
@@ -45,6 +45,47 @@ export default function AddUser() {
     }
   };
 
+  const validate = () => {
+    let newErrors = {};
+
+    // First Name
+    if (!form.firstName) {
+      newErrors.firstName = "First name is required";
+    } else if (form.firstName.length < 3) {
+      newErrors.firstName = "Minimum 3 characters required";
+    }
+
+    // Last Name
+    if (!form.lastName) {
+      newErrors.lastName = "Last name is required";
+    }
+
+    // Email (NO REGEX)
+    if (!form.email) {
+      newErrors.email = "Email is required";
+    } else if (!form.email.includes("@") || !form.email.includes(".")) {
+      newErrors.email = "Invalid email format";
+    }
+
+    // Phone (NO REGEX)
+    if (!form.phone) {
+      newErrors.phone = "Phone is required";
+    } else if (form.phone.length !== 10 || isNaN(form.phone)) {
+      newErrors.phone = "Phone must be exactly 10 digits";
+    }
+
+    // Role
+    if (!form.role) {
+      newErrors.role = "Role is required";
+    } else if (form.role !== "user" && form.role !== "admin") {
+      newErrors.role = "Role must be User or Admin";
+    }
+
+    setErrors(newErrors);
+
+    return Object.keys(newErrors).length === 0;
+  };
+
   return (
     <div className="form-container">
       <form onSubmit={handleSubmit} className="card">
@@ -55,8 +96,9 @@ export default function AddUser() {
             name="firstName"
             placeholder="First Name"
             onChange={handleChange}
-            required
+            value={form.firstName}
           />
+          <p className="error">{errors.firstName}</p>
         </div>
 
         <div className="form-group">
@@ -64,8 +106,9 @@ export default function AddUser() {
             name="lastName"
             placeholder="Last Name"
             onChange={handleChange}
-            required
+            value={form.lastName}
           />
+          <p className="error">{errors.lastName}</p>
         </div>
 
         <div className="form-group">
@@ -73,8 +116,9 @@ export default function AddUser() {
             name="email"
             placeholder="Email"
             onChange={handleChange}
-            required
+            value={form.email}
           />
+          <p className="error">{errors.email}</p>
         </div>
 
         <div className="form-group">
@@ -82,20 +126,23 @@ export default function AddUser() {
             name="phone"
             placeholder="Phone"
             onChange={handleChange}
-            required
+            value={form.phone}
           />
+          <p className="error">{errors.phone}</p>
         </div>
 
         <div className="form-group">
-          <select name="role" onChange={handleChange}>
+          <select name="role" onChange={handleChange} value={form.role}>
             <option value="user">User</option>
             <option value="admin">Admin</option>
           </select>
+          <p className="error">{errors.role}</p>
         </div>
 
         <button
           className="btn btn-primary btn-center"
           type="submit"
+          disabled={Object.keys(errors).length > 0}
           style={{
             display: "flex",
             margin: "auto",

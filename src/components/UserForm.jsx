@@ -1,3 +1,5 @@
+import Layout from "./Layout";
+
 export default function UserForm({
   form,
   errors = {},
@@ -5,7 +7,7 @@ export default function UserForm({
   handleSubmit,
 }) {
   return (
-    <>
+    <Layout>
       <form onSubmit={handleSubmit} className="card">
         <h2>User Form</h2>
 
@@ -74,6 +76,6 @@ export default function UserForm({
           Submit
         </button>
       </form>
-    </>
+    </Layout>
   );
 }
