@@ -9,7 +9,16 @@ export default function ViewUser() {
   const [user, setUser] = useState(null);
 
   useEffect(() => {
-    getUser(id).then(setUser);
+    const localUsers = JSON.parse(localStorage.getItem("localUsers") || "[]");
+
+    const localUser = localUsers.find((u) => u.id == id);
+
+    if (localUser) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setUser(localUser);
+    } else {
+      getUser(id).then(setUser);
+    }
   }, [id]);
 
   if (!user) return <div className="loader"></div>;

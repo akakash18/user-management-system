@@ -67,6 +67,7 @@ export default function AddUser() {
       existingUsers.unshift({
         ...form,
         id: Date.now(),
+        isLocal: true, 
       });
 
       localStorage.setItem("localUsers", JSON.stringify(existingUsers));

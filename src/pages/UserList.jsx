@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { getUsers, deleteUser } from "../api/userApi";
+import { deleteUser } from "../api/userApi";
 import { Link } from "react-router-dom";
 import Layout from "../components/Layout";
 
 export default function UserList() {
-  const [users, setUsers] = useState([]);
+  const [allUsers, setAllUsers] = useState([]); // ⭐ changed
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
@@ -12,38 +12,24 @@ export default function UserList() {
   const [page, setPage] = useState(0);
   const limit = 5;
 
-  async () => {
-    try {
-      const data = await getUsers();
-      setUsers(data.users);
-    } catch (err) {
-      console.error(err);
-      alert("Error fetching users");
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const handleDelete = async (user) => {
     const confirmDelete = window.confirm("Are you sure?");
     if (!confirmDelete) return;
 
     try {
-      if (user.isLocal) {
-        const localUsers = JSON.parse(
-          localStorage.getItem("localUsers") || "[]",
-        );
+      const localUsers = JSON.parse(localStorage.getItem("localUsers") || "[]");
 
-        const updated = localUsers.filter((u) => u.id !== user.id);
+      const isLocalUser = localUsers.find((u) => u.id == user.id);
 
+      if (isLocalUser) {
+        const updated = localUsers.filter((u) => u.id != user.id);
         localStorage.setItem("localUsers", JSON.stringify(updated));
-
-        setUsers((prev) => prev.filter((u) => u.id !== user.id));
       } else {
         await deleteUser(user.id);
-
-        setUsers((prev) => prev.filter((u) => u.id !== user.id));
       }
+
+      // ✅ update UI
+      setAllUsers((prev) => prev.filter((u) => u.id != user.id));
     } catch (error) {
       console.error(error);
       alert("Error deleting user");
@@ -53,36 +39,27 @@ export default function UserList() {
   useEffect(() => {
     const loadData = async () => {
       try {
-        const skip = page * limit;
-
-        const res = await fetch(
-          `https://dummyjson.com/users?limit=${limit}&skip=${skip}`,
-        );
-
+        // ✅ fetch ALL users
+        const res = await fetch("https://dummyjson.com/users?limit=100");
         const data = await res.json();
 
-        let usersData = data.users || [];
+        const apiUsers = data.users || [];
 
-        // local users
         const localUsers = JSON.parse(
           localStorage.getItem("localUsers") || "[]",
         );
 
-        usersData = [...localUsers, ...usersData];
+        // ✅ merge without duplicates
+        const merged = [...localUsers];
 
-        // updated user
-        const updatedUser = JSON.parse(
-          localStorage.getItem("updatedUser") || "null",
-        );
+        apiUsers.forEach((apiUser) => {
+          const exists = localUsers.find((u) => u.id == apiUser.id);
+          if (!exists) {
+            merged.push(apiUser);
+          }
+        });
 
-        if (updatedUser) {
-          usersData = usersData.map((u) =>
-            u.id === updatedUser.id ? updatedUser : u,
-          );
-          localStorage.removeItem("updatedUser");
-        }
-
-        setUsers(usersData);
+        setAllUsers(merged);
       } catch (error) {
         console.error(error);
       } finally {
@@ -91,11 +68,12 @@ export default function UserList() {
     };
 
     loadData();
-  }, [page]);
+  }, []);
 
   if (loading) return <div className="loader"></div>;
 
-  const filteredUsers = users.filter((user) => {
+  // ✅ FILTER on full dataset
+  const filteredUsers = allUsers.filter((user) => {
     const fullName = `${user.firstName} ${user.lastName}`.toLowerCase();
 
     const matchesSearch = fullName.includes(search.toLowerCase());
@@ -104,6 +82,10 @@ export default function UserList() {
 
     return matchesSearch && matchesRole;
   });
+
+  // ✅ PAGINATE AFTER FILTER
+  const start = page * limit;
+  const paginatedUsers = filteredUsers.slice(start, start + limit);
 
   return (
     <Layout>
@@ -115,16 +97,23 @@ export default function UserList() {
           type="text"
           placeholder="Search by name..."
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(0); // reset page on search
+          }}
         />
 
         <select
           value={roleFilter}
-          onChange={(e) => setRoleFilter(e.target.value)}
+          onChange={(e) => {
+            setRoleFilter(e.target.value);
+            setPage(0); // reset page on filter
+          }}
         >
           <option value="all">All</option>
           <option value="user">User</option>
           <option value="admin">Admin</option>
+          <option value="moderator">Moderator</option>
         </select>
       </div>
 
@@ -152,7 +141,7 @@ export default function UserList() {
           </thead>
 
           <tbody>
-            {filteredUsers.map((user) => (
+            {paginatedUsers.map((user) => (
               <tr key={user.id}>
                 <td>
                   {user.firstName} {user.lastName}
@@ -183,8 +172,9 @@ export default function UserList() {
         </table>
       </div>
 
+      {/* Mobile View */}
       <div className="mobile-card">
-        {filteredUsers.map((user) => (
+        {paginatedUsers.map((user) => (
           <div className="user-card" key={user.id}>
             <h3>
               {user.firstName} {user.lastName}
@@ -213,6 +203,7 @@ export default function UserList() {
         ))}
       </div>
 
+      {/* Pagination */}
       <div style={{ marginTop: "20px", display: "flex", gap: "10px" }}>
         <button
           className="btn"
@@ -224,7 +215,11 @@ export default function UserList() {
 
         <span style={{ padding: "6px 10px" }}>Page {page + 1}</span>
 
-        <button className="btn" onClick={() => setPage((prev) => prev + 1)}>
+        <button
+          className="btn"
+          disabled={(page + 1) * limit >= filteredUsers.length}
+          onClick={() => setPage((prev) => prev + 1)}
+        >
           Next
         </button>
       </div>
